@@ -8,11 +8,11 @@ Visitors have no single place that says what has changed in the demo. Success me
 
 ## Decision
 
-Add one changelog file. The owner decided each point in [their answer](https://github.com/MicacoLabs/micaco-demo/pull/2#issuecomment-8040428960):
+Add one changelog file. The owner chose its location, format, first entries and upkeep in [their answers](https://github.com/MicacoLabs/micaco-demo/pull/2#issuecomment-8040428960) and [the answer to question 5](https://github.com/MicacoLabs/micaco-demo/pull/2#issuecomment-8040529040); the other points follow from those choices:
 
-- **Location:** `CHANGELOG.md` at the repository root, where GitHub and most readers look for it.
-- **Format:** [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), which is widely recognised and whose "Unreleased" section suits a demo with no releases. Its Unreleased heading is written without the brackets Keep a Changelog uses for a comparison link, because with no releases there is nothing to compare.
-- **First entries:** none. The file has its title, its introduction and an "Unreleased" section with no entries. Which headings that section holds is open question 5.
+- **Location:** `CHANGELOG.md` at the repository root, the file name Keep a Changelog recommends and the place most projects keep it.
+- **Format:** [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), which is widely recognised and whose "Unreleased" section suits a demo with no releases. Its Unreleased heading is written without the brackets Keep a Changelog uses for a comparison link, because with no releases there is nothing to compare. Its introduction also leaves out Keep a Changelog's sentence that the project adheres to Semantic Versioning, because the demo has no versions.
+- **First entries:** none. The file has its title, its introduction and an empty "Unreleased" section, with no type headings such as "Added": Keep a Changelog removes empty sections as noise.
 - **Upkeep:** no rule in this work item. The changelog is updated by hand, and an upkeep rule, if wanted, is a later work item.
 - **ADR:** none. Nothing later work depends on is hard to undo: a one-file edit removes the changelog.
 - **Machinery:** none. release-please, which writes a changelog from commits, was considered; with no releases, it is not needed.
@@ -33,15 +33,11 @@ Add one changelog file. The owner decided each point in [their answer](https://g
 
 ## Open questions
 
-5. **Your answer 3b said "No entries: only the headings". Which headings does the "Unreleased" section hold?**
-   - (a) None: the file has only its `# Changelog` title, its introduction and `## Unreleased`. Keep a Changelog removes empty sections as noise.
-   - (b) Keep a Changelog's six type headings, empty: `### Added`, `### Changed`, `### Deprecated`, `### Removed`, `### Fixed` and `### Security`.
-
-   Recommendation: (a). Empty headings tell a visitor nothing, and the format itself advises against them.
+None.
 
 ## Requirements and constraints
 
-- R1. The repository gains `CHANGELOG.md` at its root, in Keep a Changelog 1.1.0's form: a `# Changelog` title, an introduction saying that notable changes are recorded there and that the format follows Keep a Changelog 1.1.0, with a link to it, and a `## Unreleased` section with no entries, holding only the subheadings chosen in question 5.
+- R1. The repository gains `CHANGELOG.md` at its root, in Keep a Changelog 1.1.0's form: a `# Changelog` title, an introduction saying that notable changes are recorded there and that the format follows Keep a Changelog 1.1.0, with a link to it, and an empty `## Unreleased` section, with no entries and no subheadings.
 - R2. The changelog states no version number, release or release date of this demo, and its header leaves out Keep a Changelog's Semantic Versioning sentence.
 - R3. The changelog states no rule for later pull requests.
 - R4. No other file changes, except this specification.
@@ -52,11 +48,11 @@ The changelog is published to anyone who can see the repository. It has no entri
 
 ## Acceptance scenarios
 
-- S1 (R1). `git diff --name-status origin/main...HEAD` shows `A	CHANGELOG.md`. Its only headings are `# Changelog`, `## Unreleased` and those chosen in question 5, its introduction links Keep a Changelog 1.1.0, and no list item follows `## Unreleased`.
-- S2 (R2). `grep -niE '[0-9]+\.[0-9]+\.[0-9]+|semantic versioning|[0-9]{4}-[0-9]{2}-[0-9]{2}' CHANGELOG.md` matches only the line holding the Keep a Changelog link, and only in its URL or link text.
+- S1 (R1). `git diff --name-status origin/main...HEAD` shows `A	CHANGELOG.md`. Its only headings are `# Changelog` and `## Unreleased`, its introduction says that notable changes are recorded in this file and that the format follows Keep a Changelog 1.1.0, linking it, and no list item follows `## Unreleased`.
+- S2 (R2). `grep -noiE '\bv?[0-9]+(\.[0-9]+)+\b|semantic versioning|semver|[0-9]{4}-[0-9]{2}-[0-9]{2}' CHANGELOG.md` prints only `1.1.0` from the Keep a Changelog link's URL or link text, and the introduction, read in full, names no version, release or release date of the demo.
 - S3 (R3). The changelog's introduction says nothing about when or by whom entries are added.
 - S4 (R4). `git diff --stat origin/main...HEAD` lists only the changelog and this specification.
-- S5 (R1). `gh api /markdown -f mode=gfm -f text="$(git show HEAD:CHANGELOG.md)"` renders a "Changelog" heading, the introduction with its link, and an "Unreleased" heading followed only by the headings chosen in question 5.
+- S5 (R1). `gh api /markdown -f mode=gfm -f text="$(git show HEAD:CHANGELOG.md)"` renders a "Changelog" heading, the introduction with its link, and an "Unreleased" heading with nothing after it.
 
 ## Validation approach
 
@@ -65,5 +61,5 @@ The changelog is not runnable software, so there is no test to write first. Each
 ## Sources
 
 - The owner's request: "add a changelog file".
-- [The owner's answers](https://github.com/MicacoLabs/micaco-demo/pull/2#issuecomment-8040428960) to the questions on pull request 2.
+- [The owner's answers](https://github.com/MicacoLabs/micaco-demo/pull/2#issuecomment-8040428960) to the questions on pull request 2, and [the answer to question 5](https://github.com/MicacoLabs/micaco-demo/pull/2#issuecomment-8040529040).
 - [The SDD policy](../sdd-policy.md).
