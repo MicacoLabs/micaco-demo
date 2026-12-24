@@ -1,0 +1,12 @@
+# syntax=docker/sandbox-kit:3
+# Claude's subscription sign-in site, which its pinned kit does not declare. Selected only from
+# this package's environment.yaml, so Codex cannot reach it.
+schemaVersion: "3"
+kind: mixin
+description: Claude subscription sign-in destination
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    config:
+      runtime:
+        allow:
+          - claude.ai

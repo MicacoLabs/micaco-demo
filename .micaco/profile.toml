@@ -1,0 +1,2 @@
+project = "micaco-demo"
+assistants = ["claude"]

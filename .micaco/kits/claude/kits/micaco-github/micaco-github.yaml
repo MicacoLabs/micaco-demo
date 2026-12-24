@@ -1,0 +1,23 @@
+# syntax=docker/sandbox-kit:3
+# Shared network permissions, enforced by Docker.
+# Changes require recreating existing sandboxes.
+# GET and HEAD to any host on port 443, registries and downloads included, come from the standing
+# open-web rule the tooling adds after creation (research-rules.env). This mixin adds only GitHub
+# with every method, for pushes and pull requests; these allowances are not limited to port 443.
+schemaVersion: "3"
+kind: mixin
+description: GitHub access with subscription API fallback denied
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@2
+    config:
+      runtime:
+        allow:
+          # GitHub repository access and API operations.
+          # Authentication and repository authorization are separate.
+          - github.com
+          - api.github.com
+
+        deny:
+          # Preserve subscription-only Codex routing.
+          - api.openai.com

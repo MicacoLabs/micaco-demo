@@ -1,0 +1,39 @@
+# Written by micaco sync from @micaco/cli's environments/common.yaml; do not edit.
+# Shared configuration for both assistant sandboxes.
+schemaVersion: "1"
+
+args:
+  workspace:
+    required: true
+    description: Absolute path to the clean committed-source copy
+  sessions:
+    required: true
+    description: Absolute path to this sandbox's session folder on the Mac, kept across recreations
+
+workspace:
+  path: ${{ env.args.workspace }}
+  clone: true
+
+sandboxOptions:
+  cpus: 4
+  memory: 6g
+  skills: "off"
+
+env:
+  UV_LOCKED: "1"
+  MISE_LOCKED: "1"
+  # Adds the project's mise.micaco.toml inside the VM only.
+  MISE_ENV: micaco
+  # Without a named store, pnpm puts its store at the root of the workspace's filesystem, which is
+  # not the home folder's (pnpm's storeDir); this keeps it in the sandbox's home. npm and Yarn 4
+  # cache in the home folder already.
+  PNPM_CONFIG_STORE_DIR: /home/agent/.local/share/pnpm/store
+
+kits:
+  # @micaco/cli's kits/micaco-github/. micaco sync copies it into .micaco/kits/<assistant>/kits/,
+  # and this entry, in the effective common.yaml beside that folder, becomes ./kits/micaco-github.
+  - ./kits/micaco-github
+
+# Context7's MCP server is not here: sandbox.sh names it in the environment file it writes into its
+# state folder, unless the profile turns it off.
+# No published ports, explicit secrets, credential bindings or host commands.

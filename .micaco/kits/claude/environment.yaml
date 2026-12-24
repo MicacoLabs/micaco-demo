@@ -1,0 +1,25 @@
+# Written by micaco sync from @micaco/cli's assistants/claude/environment.yaml; do not edit.
+schemaVersion: "1"
+name: micaco-kit-claude-code
+agent: claude
+args:
+  session:
+    required: false
+    default: ""
+    description: Empty for a new conversation; --resume (set only by micaco:claude --resume) opens the native picker
+# Conversation transcripts only, so --resume finds them after the sandbox is recreated. Credentials
+# and settings stay inside the VM.
+additionalWorkspaces:
+  - path: ${{ env.args.sessions }}/projects
+    target: /home/agent/.claude/projects
+kits:
+  - docker.io/sbx/claude:2.1.346@sha256:cf5c935feb40b054392a6ff5855e83250cf229a539cd5c1cb2618743ed2f2522
+  # kits/micaco-claude/ in this package. micaco sync copies it into .micaco/kits/claude/kits/, and
+  # this entry, in the effective environment.yaml beside that folder, becomes ./kits/micaco-claude.
+  - ./kits/micaco-claude
+env:
+  # Upgrades are reviewed changes of the kit pin, never background updates.
+  DISABLE_AUTOUPDATER: "1"
+# Login shell loads the prepared toolchain PATH; approval flags stay in this YAML.
+entrypoint: [bash, -lc]
+cmd: ['exec claude --permission-mode acceptEdits ${{ env.args.session }}']
