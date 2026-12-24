@@ -8,8 +8,11 @@ Visitors who open the repository on GitHub see a title, a one-line description, 
 
 ## Decision
 
-Add one greeting line to `README.md`. The wording and the position are open questions 1 and 2. The `<picture>` hero block, its sources, its alt text and the note under it stay byte for byte as they are.
+Add one greeting line to `README.md`. The `<picture>` hero block, its sources, its alt text and the note under it stay byte for byte as they are. The owner chose each recommended option in [their answer](https://github.com/MicacoLabs/micaco-demo/pull/1#issuecomment-8039714342):
 
+- **Wording:** `Hello, and welcome to the micaco-demo repository.` It is plain and has no emoji to render differently across viewers.
+- **Position:** right after the one-line description `A small demo project for Micaco`, before the hero, so the greeting is the first thing read after the title.
+- **No viewer check of the hero:** S2 shows the hero block is unchanged byte for byte, which is enough. The viewer check is separate work.
 - **ADR:** none. No work beyond this item depends on a line of README text, and it is undone with a one-line edit.
 - **Machinery:** none. No script, check, workflow or dependency is added.
 - **Living documents:** `README.md` is the only living document that describes what visitors see, and this change updates it. The change adds no lasting rule.
@@ -27,26 +30,11 @@ Add one greeting line to `README.md`. The wording and the position are open ques
 
 ## Open questions
 
-1. **What does the greeting say?**
-   - (a) `Welcome to micaco-demo! 👋`
-   - (b) `Hello, and welcome to the micaco-demo repository.`
-   - (c) Wording you provide.
-
-   Recommendation: (b). It is plain and has no emoji to render differently across viewers.
-2. **Where does it go?**
-   - (a) Right after the one-line description `A small demo project for Micaco`, before the hero.
-   - (b) After the note under the hero.
-
-   Recommendation: (a), so the greeting is the first thing read after the title.
-3. **Should this change also check the hero's light, dark and reduced-motion forms on GitHub?**
-   - (a) No: S2 shows the hero block is unchanged byte for byte, which is enough.
-   - (b) Yes: add an acceptance scenario that opens the README on GitHub in each of the three forms.
-
-   Recommendation: (a). The greeting does not touch the hero block, and the viewer check is separate work.
+None.
 
 ## Requirements and constraints
 
-- R1. `README.md` gains one line of text, the greeting chosen in question 1, at the position chosen in question 2, plus at most one blank line, so that a blank line separates it from the text before and after it and Markdown renders it as its own paragraph. The greeting is plain Markdown text, with no heading, link, image or personal data.
+- R1. `README.md` gains one line of text, `Hello, and welcome to the micaco-demo repository.`, right after the line `A small demo project for Micaco`, plus one blank line between it and that line, so that a blank line separates it from the text before and after it and Markdown renders it as its own paragraph. The greeting is plain Markdown text, with no heading, link, image or personal data.
 - R2. No other line of `README.md` changes, and no other file changes, except this specification.
 
 ## Security and safety
@@ -55,16 +43,17 @@ The greeting is published to anyone who can see the repository, so R1 keeps link
 
 ## Acceptance scenarios
 
-- S1 (R1). On the work item's branch, `git diff origin/main...HEAD -- README.md` shows one added line with the chosen text, plus at most one added blank line, at the chosen position, and the added line contains no Markdown heading, link or image syntax and no personal data.
+- S1 (R1). On the work item's branch, `git diff origin/main...HEAD -- README.md` shows one added line with the greeting's exact text, plus one added blank line, between `A small demo project for Micaco` and the existing blank line before the `<picture>` block, and the added line contains no Markdown heading, link or image syntax and no personal data.
 - S2 (R2). `git diff --stat origin/main...HEAD` lists only `README.md` and this specification, and no line of the `<picture>` block appears in the diff as added or removed.
-- S3 (R1, R2). GitHub's rendering of the branch's README shows the greeting as its own paragraph and the hero recording unchanged.
+- S3 (R1). GitHub's rendering of the branch's README, from `gh api /markdown -f mode=gfm -f text="$(git show HEAD:README.md)"`, has the greeting as its own `<p>`, after the description's `<p>` and before the `<picture>`.
 
 ## Validation approach
 
-The README is not runnable software, so there is no test to write first. S1 and S2 are checked with the `git diff` commands they name, and S3 by opening the branch's README on GitHub. The pull request records the commands, their output and the commit checked, as [the testing principles](../testing.md) ask.
+The README is not runnable software, so there is no test to write first. Each scenario is checked with the command it names. The pull request records the commands, their output and the commit checked, as [the testing principles](../testing.md) ask.
 
 ## Sources
 
 - The owner's request: "add a greeting to the README".
+- [The owner's answers](https://github.com/MicacoLabs/micaco-demo/pull/1#issuecomment-8039714342) to the questions on pull request 1.
 - `README.md` at `origin/main` (`3ed4188`).
 - [The SDD policy](../sdd-policy.md).
