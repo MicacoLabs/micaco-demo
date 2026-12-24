@@ -13,7 +13,7 @@ set -euo pipefail
 project="micaco-demo"
 # shellcheck disable=SC1083 # micaco sync fills in this line's placeholder
 macos_min=14
-uv_tested="0.13.7"
+uv_tested="0.14.0"
 node_tested="26.13.0"
 python_version="3.14.10"
 sbx_version="0.53.0"

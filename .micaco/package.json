@@ -1,6 +1,6 @@
 {
   "private": true,
   "dependencies": {
-    "@micaco/cli": "file:../../../../../../private/tmp/micaco-pack/micaco-cli-0.1.0.tgz"
+    "@micaco/cli": "file:../../../../../../tmp/micaco-pack/micaco-cli-0.1.0.tgz"
   }
 }
