@@ -1,0 +1,127 @@
+# Sandbox-only Codex rules, installed by micaco:prepare as ~/.codex/rules/micaco.rules in the VM.
+# An "allow" runs the command outside Codex's inner sandbox, still inside Docker's VM. These rules
+# reduce routine prompts; they are not a security boundary. When
+# several rules match, Codex applies the strictest. Prefix rules match flags only in the position
+# written, so a flag placed later (git push origin x --force) is not caught.
+
+prefix_rule(
+    pattern = ["git", "add"],
+    decision = "allow",
+    justification = "Stage changes; .git is read-only in the inner sandbox",
+    match = [["git", "add", "-A"]],
+    not_match = [["git", "push"]],
+)
+
+prefix_rule(
+    pattern = ["git", "commit"],
+    decision = "allow",
+    justification = "Local commit; runs outside the inner sandbox, including installed hooks",
+    match = [["git", "commit", "-m", "x"]],
+)
+
+# Day-to-day branch work. Network access and .git writes need the outer VM.
+prefix_rule(
+    pattern = ["git", ["switch", "fetch", "push", "stash"]],
+    decision = "allow",
+    justification = "Branches, fetch, push to the sandbox's GitHub remote, stash",
+    match = [["git", "push", "-u", "micaco-github", "feature"], ["git", "switch", "-c", "x"]],
+    not_match = [["git", "reset", "--hard"]],
+)
+
+prefix_rule(
+    pattern = ["git", "pull", "--ff-only"],
+    decision = "allow",
+    justification = "Fast-forward only; never creates a merge",
+    match = [["git", "pull", "--ff-only"]],
+    not_match = [["git", "pull"]],
+)
+
+prefix_rule(
+    pattern = ["gh", "pr", ["create", "view", "list", "diff", "checks", "status", "comment", "edit"]],
+    decision = "allow",
+    justification = "Pull requests; merging and marking ready stay with a human",
+    match = [["gh", "pr", "create", "--draft"]],
+    not_match = [["gh", "pr", "merge"], ["gh", "pr", "ready"]],
+)
+
+prefix_rule(
+    pattern = ["gh", ["run", "issue", "repo"], ["list", "view", "watch"]],
+    decision = "allow",
+    justification = "Read CI runs, issues and the repository",
+    match = [["gh", "run", "view", "1"]],
+    not_match = [["gh", "repo", "delete"], ["gh", "api", "x"]],
+)
+
+# The repository workflow writes caches, uses the network or reaches Docker, which the inner sandbox
+# refuses. A project adds its own task names through its profile.
+prefix_rule(
+    pattern = ["mise", "run", ["setup", "lint", "test", "check"]],
+    decision = "allow",
+    justification = "Repository workflow; runs outside the inner sandbox",
+    match = [["mise", "run", "test"], ["mise", "run", "check"]],
+    not_match = [["mise", "run", "deploy"], ["mise", "run", "up"], ["make", "test"]],
+)
+
+prefix_rule(
+    pattern = ["git", ["clean", "restore", "checkout", "reset", "rm", "branch", "worktree",
+        "rebase", "merge", "tag", "remote", "config"]],
+    decision = "prompt",
+    justification = "Can discard work, rewrite history, or change Git configuration",
+    match = [["git", "reset", "--hard"], ["git", "restore", "--staged", "a"]],
+    not_match = [["git", "pull", "--ff-only"]],
+)
+
+prefix_rule(
+    pattern = ["git", "push", ["--force", "--force-with-lease", "-f", "--delete", "-d", "--mirror",
+        "--prune"]],
+    decision = "prompt",
+    justification = "Overwrites or deletes remote branches",
+    match = [["git", "push", "--force"]],
+)
+
+# main may be unprotected on GitHub; this catches the usual spellings, not every one.
+prefix_rule(
+    pattern = ["git", "push", ["micaco-github", "origin"], ["main", "HEAD:main", "refs/heads/main"]],
+    decision = "prompt",
+    justification = "Pushes to main; changes reach main through pull requests",
+    match = [["git", "push", "micaco-github", "main"]],
+    not_match = [["git", "push", "micaco-github", "feature"]],
+)
+
+prefix_rule(
+    pattern = ["git", "push", "-u", ["micaco-github", "origin"], ["main", "HEAD:main"]],
+    decision = "prompt",
+    justification = "Pushes to main; changes reach main through pull requests",
+    match = [["git", "push", "-u", "micaco-github", "main"]],
+)
+
+prefix_rule(
+    pattern = ["git", "stash", ["drop", "clear"]],
+    decision = "prompt",
+    justification = "Discards stashed work",
+    match = [["git", "stash", "drop"]],
+)
+
+prefix_rule(
+    pattern = ["git", "switch", ["--discard-changes", "--force", "-f"]],
+    decision = "prompt",
+    justification = "Discards local changes",
+    match = [["git", "switch", "-f", "main"]],
+)
+
+prefix_rule(
+    pattern = ["git", ["-c", "-C", "--git-dir", "--work-tree"]],
+    decision = "prompt",
+    justification = "Alternate Git invocation",
+    match = [["git", "-C", ".", "clean", "-fd"]],
+)
+
+# codegraph is pinned and set up by preparation. Its installer edits
+# instructions, settings and hooks; its upgrade replaces the pinned version with an unreviewed one.
+prefix_rule(
+    pattern = ["codegraph", ["install", "upgrade"]],
+    decision = "prompt",
+    justification = "Edits assistant configuration or installs an unpinned codegraph",
+    match = [["codegraph", "upgrade"], ["codegraph", "install", "--yes"]],
+    not_match = [["codegraph", "status"]],
+)

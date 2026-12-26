@@ -1,0 +1,24 @@
+# Written by micaco sync from @micaco/cli's assistants/codex/environment.yaml; do not edit.
+schemaVersion: "1"
+name: micaco-kit-codex
+agent: codex
+args:
+  session:
+    required: false
+    default: ""
+    description: Empty for a new conversation; resume (set only by micaco:codex --resume) opens the native picker
+# Conversation transcripts and Codex's session database only, so resume finds them after the
+# sandbox is recreated. auth.json, config.toml and the rules stay inside the VM. The mounts sit
+# outside ~/.codex, which the kit creates itself; preparation links ~/.codex/sessions to them.
+additionalWorkspaces:
+  - path: ${{ env.args.sessions }}/sessions
+    target: /micaco-sessions/codex/sessions
+  - path: ${{ env.args.sessions }}/sqlite
+    target: /micaco-sessions/codex/sqlite
+env:
+  CODEX_SQLITE_HOME: /micaco-sessions/codex/sqlite
+kits:
+  - docker.io/sbx/codex:0.177.4@sha256:3d20b9f9b47607240d812cb479dc8eb285beaf1bab60daf1f01fbdaffbbffd1c
+# Login shell loads the prepared toolchain PATH; approval flags stay in this YAML, also on resume.
+entrypoint: [bash, -lc]
+cmd: ['exec codex ${{ env.args.session }} --sandbox workspace-write --ask-for-approval on-request']

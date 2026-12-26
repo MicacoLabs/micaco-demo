@@ -1,2 +1,2 @@
 project = "micaco-demo"
-assistants = ["claude"]
+assistants = ["claude", "codex"]
