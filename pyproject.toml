@@ -1,0 +1,14 @@
+[project]
+name = "tasks"
+version = "0.1.0"
+requires-python = ">=3.14"
+
+[project.scripts]
+tasks = "tasks:main"
+
+[dependency-groups]
+dev = ["pytest", "zizmor==1.33.1"]
+
+[build-system]
+requires = ["uv_build==0.13.13"]
+build-backend = "uv_build"
