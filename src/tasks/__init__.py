@@ -2,6 +2,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import stat
 import sys
 import tempfile
 import unicodedata
@@ -12,6 +13,8 @@ DATA = Path("tasks.json")
 
 def load():
     try:
+        if not stat.S_ISREG(DATA.lstat().st_mode):
+            raise ValueError
         raw = DATA.read_text(encoding="utf-8")
     except FileNotFoundError:
         return []

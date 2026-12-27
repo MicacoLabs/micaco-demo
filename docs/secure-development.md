@@ -26,3 +26,22 @@ material security constraints before implementation.
 The work item's specification defines concrete permissions, action
 constraints, failure behavior, and execution limits. Follow testing.md
 to verify the relevant security boundaries.
+
+## Pull request workflows
+
+- Keep the Tests workflow on `pull_request` only. Never run pull request
+  code under `pull_request_target` or expose secrets to it.
+- Grant tokens only the permissions each job needs. Tests sets workflow
+  permissions to `contents: read`. Require `persist-credentials: false`
+  on checkout. Reviewers must reject explicit `true` even when zizmor
+  passes, because its default checks can miss that setting.
+- Pin actions to full commit SHAs and tools including uv and zizmor to
+  fixed versions. Pin Python to the 3.14 minor series through setup-uv
+  to receive security patches. Install dependencies only from the
+  committed lockfile with `uv sync --locked`.
+- Give every job a timeout. The `tests` job has ten minutes to run setup,
+  pytest and the workflow audit. Keep this job required on `main`.
+- Keep the offline zizmor step in `tests` and run it without a GitHub
+  token on all workflows. All workflows must pass zizmor 1.20 or later
+  with default settings. Never weaken or silence the audit. Do not add
+  a zizmor configuration file or `zizmor: ignore` comments.

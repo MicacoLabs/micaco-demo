@@ -116,3 +116,12 @@ def test_sync_before_replace(run, monkeypatch):
     run("add", "saved")
     inode = data.stat().st_ino
     assert events == [("sync", inode), ("replace", inode)]
+
+
+def test_reject_link_to_another_file(run, tmp_path):
+    other = tmp_path / "private.json"
+    other.write_text(json.dumps({"tasks": [task]}))
+    data.symlink_to(other)
+    run("list", status=1)
+    run("add", "new", status=1)
+    assert data.is_symlink()

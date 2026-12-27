@@ -26,3 +26,7 @@ Apply these whenever runnable software is implemented or changed, whatever the w
 Evaluate it with the real model over several representative, graded runs, including failure and adversarial cases; state proportionate repetitions, expectations and cost, call, token or time limits in the work item's validation approach first, and ask when missing limits matter ([evals for agents](https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents)). Run evaluations explicitly, and again when changes invalidate their evidence. Test the code around the model deterministically, and keep deterministic checks free of model credentials. Verify safety boundaries independently of the model's statements, and enforce permissions and critical actions deterministically at the access or execution boundary.
 
 Choose tools and checks for the work item; no fixed test ratios, coverage percentages or frameworks are prescribed.
+
+## Pull request budget
+
+The pytest step on each pull request must finish in under one minute.

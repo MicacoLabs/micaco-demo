@@ -1,11 +1,28 @@
 # micaco-demo
 A small demo project for Micaco
 
-<picture>
-  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="docs/media/hero-dark-still.svg">
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/hero-light-still.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/media/hero-dark.svg">
-  <img src="docs/media/hero-light.svg" alt="The sign-off checker refuses an unsigned pull request and passes a signed one, then a sandbox refuses a curl to the cloud metadata address.">
-</picture>
+Use `tasks` to keep a numbered task list in the current folder. With
+[uv](https://docs.astral.sh/uv/) and Python 3.14 or later, run these
+commands from the repository root to try it with an empty list.
 
-A trial recording for the hero's viewer check: sample output, not the real hero.
+```sh
+uv sync
+uv run tasks add Buy milk
+uv run tasks list
+uv run tasks done 1
+uv run tasks list
+```
+
+Adding a task prints its number. Use that number with `done`. The first
+listing shows `1 [ ] Buy milk` and the second shows `1 [x] Buy milk`.
+Marking the same task done again leaves the list unchanged.
+
+Tasks stay in a local UTF-8 file named `tasks.json`. Git ignores it and
+temporary saves. Use a regular file and run one command at a time to
+avoid losing updates. If the file is unreadable, repair it before retrying.
+
+Run the tests from the repository root.
+
+```sh
+uv run pytest
+```
