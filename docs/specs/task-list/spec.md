@@ -1,48 +1,49 @@
 # Command-line task list: specification
 
-Terms are defined in [the glossary](../../glossary.md). This adds to [the overview](overview.md), which holds the decisions and their reasons. *(Pending question N)* marks a requirement that follows that open question's recommended option.
+Terms are defined in [the glossary](../../glossary.md). This adds to [the overview](overview.md), which holds the decisions and their reasons. *(Assumption)* marks a requirement the owner's answers don't settle, and *(pending question N)* one that follows an open question's recommended option.
 
 ## Requirements and constraints
 
-- R1. The tool is a Python package with a `tasks` command, run as `uv run tasks <command>` *(pending question 2)*. It needs only the standard library at run time and declares `requires-python = ">=3.14"` *(pending question 5)*.
-- R2. `tasks add <words…>` joins the words with single spaces, saves an open task with the next number, one more than the highest so far, starting at 1, and prints that number. *(Assumption.)* Text that is empty or only whitespace is refused.
-- R3. `tasks list` prints one line per task, in number order, as `<number> [ ] <text>` or `<number> [x] <text>` *(pending question 3)*. With no tasks, it prints a line saying so.
-- R4. `tasks done <number>` marks that task done. A number with no task is an error. Marking a task that is already done succeeds, says so and changes nothing *(pending question 4)*.
-- R5. Tasks are stored in `tasks.json` in the current folder *(pending question 1)*, as UTF-8 JSON: `{"tasks": [{"id": <int>, "text": <str>, "done": <bool>}]}`. If the file is missing, the list is empty, and the first successful `add` creates it.
-- R6. A save writes a temporary file in the same folder, flushes it to disk with `os.fsync` and renames it over `tasks.json`. A file that is not valid JSON in R5's form is reported as unreadable and left unchanged.
-- R7. Errors go to standard error, and nothing is saved on an error. Usage errors, as `argparse` reports them, exit with status 2, and all other errors with status 1. *(Assumption.)*
-- R8. `.github/workflows/tests.yml` runs on `pull_request` only, with `permissions: contents: read` and `timeout-minutes: 10` *(assumption)*. It checks out with `persist-credentials: false`, pins every action to a full commit SHA and pins the uv version. It runs `uv sync --locked`, then `uv run pytest` on Python 3.14 *(pending question 5)*.
-- R9. `README.md` is replaced. Under its title, it keeps the line "A small demo project for Micaco" *(pending question 6)*. It then says what the tool does, how to install it, how to run its three commands and how to run the tests. It has no hero block and no reference to `docs/media`.
-- R10. [The secure development principles](../../secure-development.md) gain the overview's workflow rules: pin actions to full commit SHAs and tools to fixed versions, give tokens only the permissions they need, never run pull request code under `pull_request_target`, and install only from the committed lockfile, check out without keeping credentials, and give every job a timeout.
-- R11. [The testing principles](../../testing.md) record a 1-minute budget for the pytest run on pull requests *(pending question 7)*.
+- R1. The tool is a Python package with a `tasks` command, run as `uv run tasks <command>`. It needs only the standard library at run time. It declares `requires-python = ">=3.14"`. The workflow pins Python 3.14 through setup-uv's `python-version` input, and the repository has no `.python-version` *(pending question 13)*.
+- R2. `tasks add <words…>` joins the words with single spaces *(assumption)*, saves an open task with the next number, one more than the highest so far, starting at 1 *(assumption)*, and prints that number. It refuses text that is empty, only whitespace, or contains a newline or other control character (Unicode category Cc).
+- R3. `tasks list` prints one line per task, in number order, as `<number> [ ] <text>` or `<number> [x] <text>`. It prints each control character in the text as a backslash escape, such as `\n` or `\x1b`. With no tasks, it prints a line saying so.
+- R4. `tasks done <number>` marks that task done. A number with no task is an error. Marking a task that is already done succeeds, says so and changes nothing.
+- R5. Tasks are stored in `tasks.json` in the current folder, as UTF-8 JSON: `{"tasks": [{"id": <int>, "text": <str>, "done": <bool>}]}`. If the file is missing, the list is empty, and the first successful `add` creates it. `.gitignore` lists `tasks.json` and the temporary file's name pattern, without a leading slash.
+- R6. A save writes a temporary file in the same folder, flushes it to disk with `os.fsync` and renames it over `tasks.json`, and removes the temporary file when the save fails. A file that is not valid JSON in R5's form, including one with duplicate ids, ids below 1 or a non-integer id such as `true` *(pending question 14)*, is reported as unreadable and left unchanged.
+- R7. Errors go to standard error, and nothing is saved on an error. Usage errors, as `argparse` reports them, exit with status 2, and all other errors with status 1 *(assumption)*.
+- R8. `.github/workflows/tests.yml` runs on `pull_request` only, with workflow-level `permissions: contents: read` and `timeout-minutes: 10` *(assumption)*. It checks out with `persist-credentials: false`, pins every action to a full commit SHA, and pins the uv version and the zizmor version, 1.20 or later. It runs `uv sync --locked`, then `uv run pytest` on Python 3.14, and zizmor with no GitHub token on `.github/workflows/`.
+- R9. `README.md` is replaced. Under its title, it keeps the line "A small demo project for Micaco". It then says what the tool does, how to set it up with `uv sync` in the repository, how to run its three commands and how to run the tests. It has no hero block and no reference to `docs/media`.
+- R10. [The secure development principles](../../secure-development.md) gain the workflow rules: keep the tests workflow's `pull_request` trigger, and never run pull request code under `pull_request_target`; give tokens only the permissions they need; check out without keeping credentials; pin actions to full commit SHAs and tools to fixed versions; install only from the committed lockfile; give every job a timeout; and keep workflows passing zizmor 1.20 or later with its default pinning policy.
+- R11. [The testing principles](../../testing.md) record a 1-minute budget for the pytest run on pull requests.
 
 ## Security and safety
 
-- Task text is stored as a JSON string and printed as text. It is never run, passed to a shell or used as a path.
+- Task text is stored as a JSON string and printed with control characters escaped. It is never run, passed to a shell or used as a path.
 - The tool reads and writes only `tasks.json` and its temporary file, and makes no network calls.
-- The workflow holds no secrets and gets a read-only token, for fork pull requests too.
 
 ## Acceptance scenarios
 
 - S1 (R2, R3). In an empty folder, `add Buy milk` and then `add Call Ana` print 1 and 2, and `list` prints `1 [ ] Buy milk` and `2 [ ] Call Ana`.
 - S2 (R4, R3). After S1, `done 1` exits 0, and `list` shows task 1 as `[x]` and task 2 as `[ ]`. Running `done 1` again exits 0, says task 1 was already done and leaves the file unchanged.
 - S3 (R4, R7). `done 7` with no task 7 exits 1, writes to standard error and leaves the file's bytes unchanged.
-- S4 (R2, R7). `add "  "` exits 1, and no file is created. `add` with no words and `done abc` exit 2.
-- S5 (R6, R7). With `tasks.json` holding `not json`, or valid JSON in the wrong form, every command exits 1, and the file's bytes are unchanged.
-- S6 (R6, R7). When writing the temporary file fails partway, or the rename fails, the command exits 1, and `tasks.json`'s bytes are unchanged.
-- S7 (R3, R5). `list` in a folder with no `tasks.json` exits 0 and creates no file.
-- S8 (R1). After `uv sync --locked`, `uv run tasks list` runs the installed command, and `uv tree --no-dev` shows no dependency.
-- S9 (R8). The workflow's only trigger is `pull_request`. It sets the permissions, timeout and checkout option of R8, pins every `uses:` to a 40-character commit SHA, pins uv's version, and runs `uv sync --locked` and then `uv run pytest` on Python 3.14, as the run's log shows. zizmor 1.20 or later, run once locally, reports no finding. This pull request's workflow run passes on its final commit.
-- S10 (R9). The README renders with `gh api /markdown`, and has no `<picture>` and no `docs/media` link. Its commands work when run as written.
-- S11 (R10, R11). The secure development principles contain R10's rules, and the testing principles contain the budget. The workflow run's pytest step takes less than the budget.
+- S4 (R2, R7). `add "  "`, and `add` with text containing a newline or `\x1b`, exit 1 and create no file. `add` with no words and `done abc` exit 2.
+- S5 (R3). With `tasks.json` holding a task whose text contains a newline and `\x1b`, `list` prints that task on one line with both escaped.
+- S6 (R6, R7). With `tasks.json` holding `not json`, valid JSON in the wrong form, duplicate ids, an id of 0 or an id of `true`, every command exits 1, and the file's bytes are unchanged.
+- S7 (R6, R7). When writing the temporary file fails partway, or the rename fails, the command exits 1, `tasks.json`'s bytes are unchanged, and no temporary file remains.
+- S8 (R3, R5). `list` in a folder with no `tasks.json` exits 0 and creates no file. In the repository, `git check-ignore` succeeds for `tasks.json`, `sub/tasks.json` and a name matching the temporary file's pattern.
+- S9 (R1). After `uv sync --locked`, `uv run tasks list` runs the installed command, `uv tree --no-dev` shows no dependency, and the repository has no `.python-version`.
+- S10 (R8). The workflow's only trigger is `pull_request`. It sets R8's permissions, timeout and checkout option, pins every `uses:` to a 40-character commit SHA, pins the uv and zizmor versions, runs `uv sync --locked`, and runs zizmor with no token set. Its run on this pull request's final commit passes, with pytest on Python 3.14 and zizmor reporting no finding, as the log shows. zizmor fails on each of these local changes to a copy of the workflow, made one at a time: `actions/checkout` pinned to a tag, `persist-credentials` removed, `permissions` removed, `permissions` set to `contents: write`, and a `pull_request_target` trigger.
+- S11 (R9). The README renders with `gh api /markdown`, and has no `<picture>` and no `docs/media` link. Its commands work when run as written.
+- S12 (R10, R11). The secure development principles contain R10's rules, and the testing principles contain the budget. The workflow run's pytest step takes less than 1 minute.
 
 ## Validation approach
 
-pytest tests call the program's entry point with arguments in a temporary folder. They check exit status, the saved file and the lines printed, which are the command's contract (S1–S7). S6 makes the write fail, then the rename. The flush to disk is checked by reading the code, since no test can cut the power. S8 runs the installed command once as a subprocess, to check the real entry point. S9 to S11 are checked by reading the files and running the commands they name. The pull request records the commands, results and commit checked, including the test-first failures, as [the testing principles](../../testing.md) ask.
+pytest tests call the program's entry point with arguments in a temporary folder. They check exit status, the saved file and the lines printed, which are the command's contract (S1–S8). S7 makes the write fail, then the rename. A test records the file-system calls and checks that the flush comes before the rename *(pending question 12)*. S9 runs the installed command once as a subprocess, to check the real entry point. S10 to S12 are checked by reading the files and running the commands they name. The pull request records the commands, results and commit checked, including the test-first failures, as [the testing principles](../../testing.md) ask.
 
 ## Sources
 
 - The owner's request in this session: a small Python command-line task list with `add`, `list` and `done`, pytest tests, a GitHub Actions workflow running them on each pull request, and a README replacing the trial one and its `docs/media` files.
+- [The owner's answers](https://github.com/MicacoLabs/micaco-demo/pull/3#issuecomment-8119240571) to [the questions](https://github.com/MicacoLabs/micaco-demo/pull/3#issuecomment-8119203061).
 - `git log origin/main -- docs/media`: the hero files were deleted in commit 3ed4188.
 - `.micaco/install.sh`: Micaco's Mac setup installs Python 3.14.10.
 - [GitHub's security hardening for Actions](https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions), on SHA pinning, token permissions and `pull_request_target`.
