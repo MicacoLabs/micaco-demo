@@ -1,5 +1,6 @@
 import json
 import os
+import shlex
 from pathlib import Path
 
 import pytest
@@ -32,17 +33,34 @@ data = Path("tasks.json")
 
 
 def test_lifecycle(run):
-    assert run("list").strip()
+    assert run("list") == "No tasks.\n"
     assert not data.exists()
     assert run("add", "Buy", "milk") == "1\n"
     assert run("add", "Call", "Ana") == "2\n"
-    assert run("list") == "1 [ ] Buy milk\n2 [ ] Call Ana\n"
+    assert run("list") == "1 [ ] Buy milk\n2 [ ] Call Ana\n2 open\n"
     run("done", "7", status=1)
-    run("done", "1")
-    assert run("list") == "1 [x] Buy milk\n2 [ ] Call Ana\n"
+    assert run("done", "1") == ""
+    assert run("list") == "1 [x] Buy milk\n2 [ ] Call Ana\n1 open\n"
     before = data.read_bytes()
     assert "already" in run("done", "1").lower()
     assert data.read_bytes() == before
+    run("done", "2")
+    assert run("list") == "1 [x] Buy milk\n2 [x] Call Ana\n0 open\n"
+
+
+def test_readme(run):
+    readme = Path(__file__).parents[1] / "README.md"
+    listings = 0
+    for block in readme.read_text().split("```console\n")[1:]:
+        transcript = block.split("```", 1)[0]
+        for example in transcript.split("$ uv run tasks ")[1:]:
+            command, _, expected = example.partition("\n")
+            args = shlex.split(command)
+            output = run(*args)
+            if args == ["list"]:
+                listings += 1
+                assert output == expected
+    assert listings, "README must demonstrate tasks list"
 
 
 def test_edited_list(run):
@@ -50,7 +68,7 @@ def test_edited_list(run):
         {"id": 5, "text": "a\n\x1b", "done": False},
         {"id": 2, "text": "é", "done": True},
     ]}))
-    assert run("list") == "2 [x] é\n5 [ ] a\\n\\x1b\n"
+    assert run("list") == "2 [x] é\n5 [ ] a\\n\\x1b\n1 open\n"
     assert run("add", "six") == "6\n"
     assert json.loads(data.read_bytes())["tasks"][-1] == {
         "id": 6, "text": "six", "done": False
@@ -77,7 +95,7 @@ task = {"id": 1, "text": "x", "done": False}
 def test_unreadable(run, raw):
     data.write_bytes(raw)
     for args in (("list",), ("add", "new"), ("done", "1")):
-        assert "unreadable" in run(*args, status=1).lower()
+        assert run(*args, status=1) == "Unreadable tasks.json\n"
 
 
 def test_save_failures(run, monkeypatch):
