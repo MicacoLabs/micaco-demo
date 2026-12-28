@@ -1,6 +1,6 @@
 # Show how many tasks are still open
 
-Terms are defined in [the glossary](../glossary.md). Tier: Light SDD. It changes what `tasks list` prints, which is a change to behavior. The README is published, one of [the SDD policy's cases](../sdd-policy.md#this-projects-cases), but the README only describes the new output and decides nothing new about what is published. The list's output could be read as an interface others rely on, but nothing documents its format as stable and the package is not published, so no trigger applies.
+Terms are defined in [the glossary](../glossary.md). Tier: Light SDD. It changes what `tasks list` prints, which is a change to behavior. The README is published, one of [the SDD policy's cases](../sdd-policy.md#this-projects-cases), but the README only describes the new output and decides nothing new about what is published. The list's exact output is the tests' contract, but no one outside this repository is known to rely on it and the package is not published, so no trigger applies. Whether that holds is open question 1.
 
 ## Problem and outcome
 
@@ -8,15 +8,19 @@ Someone using `tasks list` has to count the `[ ]` lines to know how much is left
 
 ## Decision
 
-- **The summary line:** after the task lines, `list` prints one line with the number of tasks not yet done. Its wording, and what it shows for an empty list, are open questions below.
+The owner chose each recommended option in [their answers](https://github.com/MicacoLabs/micaco-demo/pull/4#issuecomment-8164153964).
+
+- **The summary line:** after the task lines, `list` prints `<n> open`, where `<n>` is the number of tasks not yet done. It is short and needs no singular and plural forms (chosen).
+- **An empty list** still prints only `No tasks.`, since a count of zero adds nothing there (chosen).
 - **Nothing else changes:** `add` and `done`, the stored file, error messages and exit statuses stay as they are. An unreadable file is reported as before, with no summary line.
-- **Machinery:** no new script, check, workflow or dependency. The existing tests gain the new line.
-- **Living documents:** the README's sentence on what the two listings show gains the summary line. This changes the earlier task list specification's rule for `list` output; that specification is not edited.
+- **The README's example is tested** (chosen): a pytest case runs the README's `tasks` commands and compares the listings it shows, so the README can't drift from the tool without a test failing.
+- **Machinery:** no new script, check, workflow or dependency. The existing tests gain the new line, and the README test is a new test.
+- **Living documents:** the README shows the summary line in both listings of its example. This changes the earlier task list specification's rule for `list` output; that specification is not edited.
 - **ADR:** none. A small edit undoes it, and no data depends on it.
 
 ## Examples
 
-With "Buy milk" and "Call Ana" added and task 1 done, assuming the recommended wording:
+With "Buy milk" and "Call Ana" added and task 1 done:
 
 ```text
 1 [x] Buy milk
@@ -29,30 +33,23 @@ With "Buy milk" and "Call Ana" added and task 1 done, assuming the recommended w
 
 ## Out of scope
 
-- Counting done tasks, or a total, unless the owner picks that wording.
+- Counting done tasks, or a total.
 - A summary after `add` or `done`, and options to hide the line.
 
 ## Open questions
 
-1. **Wording of the summary line,** for the example above.
-   - A: `1 open` (recommended: short, and needs no singular and plural forms).
-   - B: `1 of 2 open`, which also gives the total.
-   - C: `Open tasks: 1`.
-2. **An empty list.**
-   - A: only `No tasks.`, as today (recommended: a count of zero adds nothing).
-   - B: `No tasks.` followed by the summary line with 0.
-3. **Checking the README's example.**
-   - A: a pytest case runs the README's command sequence and compares the output it describes (recommended: the README cannot drift from the tool unnoticed, as the policy's automate rule prefers).
-   - B: run the commands by hand once, as the earlier task list work did.
+1. **The tier.** Changing `list` output could break a commitment others rely on, if anyone parses it.
+   - A: keep Light SDD (recommended: no one outside this repository is known to rely on the output, the package is not published, and the change only adds a line).
+   - B: raise it to Full SDD, with separate overview and specification files.
 
-**Assumptions:** the summary goes to standard output, directly after the last task line with no blank line, and counts every task whose `done` is `false`.
+**Assumption:** the summary goes to standard output, directly after the last task line with no blank line.
 
 ## Requirements and constraints
 
-- R1. When the list has at least one task, `tasks list` prints its task lines as now, then one summary line giving the number of tasks whose `done` is `false`, in the wording question 1 settles.
-- R2. With no tasks, `tasks list` prints what question 2 settles.
+- R1. When the list has at least one task, `tasks list` prints its task lines as now, then one summary line giving the number of tasks whose `done` is `false`, as `<n> open`.
+- R2. With no tasks, `tasks list` prints only `No tasks.`, as now.
 - R3. `add`, `done`, the stored file, errors and exit statuses are unchanged. When the file is unreadable, `list` prints no summary line.
-- R4. The README's description of the two listings in its example includes the summary line.
+- R4. The README's example shows the output of each listing it runs, including the summary line, and a pytest case runs that example's `tasks` commands, in order, in an empty temporary folder through the program's entry point, and checks each listing prints exactly what the README shows.
 
 ## Security and safety
 
@@ -60,18 +57,20 @@ The summary line holds only a number the tool computes, never task text, so it a
 
 ## Acceptance scenarios
 
-- S1 (R1). In an empty folder, after `add Buy milk` and `add Call Ana`, `list` prints the two task lines and then the summary line for 2.
-- S2 (R1). After `done 1`, `list` prints the summary line for 1. After `done 2`, it prints the summary line for 0.
-- S3 (R2). In a folder with no `tasks.json`, `list` exits 0, prints what question 2 settles and creates no file.
+- S1 (R1). In an empty folder, after `add Buy milk` and `add Call Ana`, `list` prints the two task lines and then `2 open`.
+- S2 (R1). After `done 1`, `list` ends with `1 open`. After `done 2`, it ends with `0 open`.
+- S3 (R2). In a folder with no `tasks.json`, `list` exits 0, prints exactly `No tasks.` and creates no file.
 - S4 (R3). With `tasks.json` holding `not json`, `list` exits 1, prints only the unreadable message to standard error and leaves the file unchanged.
-- S5 (R4). Running the README's commands as written prints what it says.
+- S5 (R3). `add Buy milk` in an empty folder prints exactly `1`, and `done 1` prints nothing.
+- S6 (R4). The README test passes, and fails when a listing the README shows differs from what the tool prints, such as one without its summary line.
 
 ## Validation approach
 
-The existing pytest tests call the program's entry point in a temporary folder and compare its exact output, which is the command's contract. They gain the summary line for S1 and S2, and are shown to fail before the change. The empty-list check asserts the exact output question 2 settles; it is shown to fail first only if that output changes. The existing unreadable-file tests already show S4. S5 is checked as question 3 settles.
+The existing pytest tests call the program's entry point in a temporary folder and compare its exact output, which is the command's contract. They gain the summary line for S1 and S2, and a `done 2` step followed by a listing that ends `0 open`, and are shown to fail before the change. The existing `add` assertion already shows the first half of S5; the `done 1` step gains an assertion that it prints nothing. The empty-list check is tightened to assert exactly `No tasks.`; since that output does not change, it passes before and after. The existing unreadable-file tests already show S4. The README test shows S6. It is shown to fail once the README shows the summary line and before the tool prints it.
 
 ## Sources
 
 - The owner's request: "show how many tasks are still open at the end of list".
 - `src/tasks/__init__.py`, `tests/test_tasks.py` and `README.md` on `main`, for today's `list` output and its description.
+- [The owner's answers](https://github.com/MicacoLabs/micaco-demo/pull/4#issuecomment-8164153964) to [the questions](https://github.com/MicacoLabs/micaco-demo/pull/4#issuecomment-8164132984).
 - The task list specification in `docs/specs/task-list/`, for the current rules.
