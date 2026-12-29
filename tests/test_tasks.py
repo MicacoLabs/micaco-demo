@@ -32,17 +32,19 @@ data = Path("tasks.json")
 
 
 def test_lifecycle(run):
-    assert run("list").strip()
+    assert run("list") == "No tasks.\n"
     assert not data.exists()
     assert run("add", "Buy", "milk") == "1\n"
     assert run("add", "Call", "Ana") == "2\n"
-    assert run("list") == "1 [ ] Buy milk\n2 [ ] Call Ana\n"
+    assert run("list") == "1 [ ] Buy milk\n2 [ ] Call Ana\n2 tasks open\n"
     run("done", "7", status=1)
-    run("done", "1")
-    assert run("list") == "1 [x] Buy milk\n2 [ ] Call Ana\n"
+    assert run("done", "1") == ""
+    assert run("list") == "1 [x] Buy milk\n2 [ ] Call Ana\n1 task open\n"
     before = data.read_bytes()
     assert "already" in run("done", "1").lower()
     assert data.read_bytes() == before
+    assert run("done", "2") == ""
+    assert run("list") == "1 [x] Buy milk\n2 [x] Call Ana\n0 tasks open\n"
 
 
 def test_edited_list(run):
@@ -50,7 +52,7 @@ def test_edited_list(run):
         {"id": 5, "text": "a\n\x1b", "done": False},
         {"id": 2, "text": "é", "done": True},
     ]}))
-    assert run("list") == "2 [x] é\n5 [ ] a\\n\\x1b\n"
+    assert run("list") == "2 [x] é\n5 [ ] a\\n\\x1b\n1 task open\n"
     assert run("add", "six") == "6\n"
     assert json.loads(data.read_bytes())["tasks"][-1] == {
         "id": 6, "text": "six", "done": False
