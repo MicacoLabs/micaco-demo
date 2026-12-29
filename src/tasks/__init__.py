@@ -64,9 +64,13 @@ def execute(args, rows):
     if args.command == "list":
         if not rows:
             print("No tasks.")
+            return
         for row in rows:
             mark = "x" if row["done"] else " "
             print(f"{row['id']} [{mark}] {display(row['text'])}")
+        count = sum(not row["done"] for row in rows)
+        noun = "task" if count == 1 else "tasks"
+        print(f"{count} {noun} open")
     elif args.command == "add":
         text = " ".join(args.words)
         if not text.strip() or any(map(control, text)):
